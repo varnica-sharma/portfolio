@@ -362,3 +362,25 @@ body { margin:0; background:#111029; }
 
 #block-market .bm-nav .bm-contact-button { color:#283823; background:#daf66b; border-color:#daf66b; font-weight:700; white-space:nowrap; }
 #block-market .bm-intro .bm-hero-role { text-transform:none; letter-spacing:.035em; font-size:clamp(12px,1.55vw,17px); }
+
+#block-market .bm-nav { flex-wrap:wrap; }
+#block-market .bm-resume-link { display:inline-flex; align-items:center; text-decoration:none; }
+#block-market .bm-resume-link:hover { background:#392653; }
+#block-market .bm-profile-links>.bm-contact-email {
+  grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; text-decoration:none;
+}
+#block-market .bm-contact-email>span:last-child { display:grid; gap:1px; }
+#block-market .bm-contact-email strong { color:#2f1941; font-weight:700; }
+#block-market .bm-social-links { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+#block-market .bm-social-links .bm-social-link {
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center; min-height:50px; gap:6px;
+  padding:5px; border:1px solid #d2b3e0; border-radius:5px; color:#2f1941; background:#fff8ff;
+  text-decoration:none; font-size:13px;
+}
+#block-market .bm-social-links .bm-social-link:hover { border-color:#9c6db4; background:#f8ebff; }
+#block-market .bm-profile-links .bm-social-icon {
+  display:grid; place-items:center; width:29px; height:29px; border-radius:5px; background:#ead7f5; color:#3d244e;
+}
+#block-market .bm-profile-links .bm-social-icon svg { display:block; width:16px; height:16px; }
+#block-market .bm-social-linkedin .bm-social-icon { background:#e1edfa; color:#0a5590; }
+#block-market .bm-social-x .bm-social-icon { background:#292331; color:#fff7ff; }
