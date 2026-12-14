@@ -4,7 +4,7 @@
 
 I’m a Product Engineer at Johnson & Johnson. This portfolio brings together my work in document automation, demand forecasting, natural language processing, and healthcare research.
 
-Projects are arranged in an explorable 3D map. Each project card explains the work and links to the public code or research where available. The JJT internship walkthrough uses fictional examples.
+Projects are arranged in an explorable 3D map. Each project card explains the work and links to the public code or research where available.
 
 ## Explore
 
