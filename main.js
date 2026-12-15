@@ -1,3 +1,6 @@
+import { featured, notes } from './ask-notes.mjs';
+import { searchNotes, semanticScores, warmSemanticSearch } from './ask-search.mjs';
+
 const root = document.getElementById('block-market');
 const select = selector => root.querySelector(selector);
 const intro = select('.bm-intro');
@@ -648,46 +651,92 @@ select('.bm-exit').addEventListener('click',()=>{
   openDirectory();
 });
 
-const questions=[
-  { sample:'What was your JJT internship project?', ids:['jjt'], match:/internship|jjt|quality overall summary|document generation/i },
-  { sample:'What is your current role?', ids:['role'], match:/current|j.?&.?j|johnson|product engineer/i },
-  { sample:'Which model caught spikes best?', ids:['forecast'], match:/forecast|catboost|sales spike|demand|promo/i },
-  { sample:'What was your IEEE paper about?', ids:['nlp'], match:/ieee|public perception|policy|karnataka|publication/i },
-  { sample:'How does the graph model work?', ids:['gcn'], match:/graph|gcn|multimodal|mri|adni/i },
-  { sample:'How did you predict chemo response?', ids:['chemo'], match:/chemo|drug response|ic50|shap/i },
-  { sample:'How does the research wiki work?', ids:['wiki'], match:/wiki|obsidian|knowledge base|rag/i },
-  { sample:'What did you build at the hackathon?', ids:['ecrf'], match:/hackathon|ecrf|novo|compression|fastapi/i },
-  { sample:'What did you study?', ids:[], match:/study|studied|degree|education|university|master|bachelor/i }
-];
-function answer(question) {
-  const q=question.toLowerCase().trim();
-  const ids=questions.find(note=>note.match.test(q))?.ids ??
-    Object.keys(work).filter(id=>q.length>2&&work[id].title.toLowerCase().includes(q));
-  const output=select('.bm-answer');
-  output.replaceChildren();
-  if(ids.length) {
-    const item=work[ids[0]];
-    output.append(element('h3',item.title),element('p',item.outcome||item.problem),linkList(item.links));
-  } else if(questions[questions.length-1].match.test(q)) {
-    output.append(element('p','M.Sc. in Data Science at Manipal Academy of Higher Education and B.Sc. in Computer Science, Statistics and Mathematics at Chandigarh University.'));
-  } else {
-    output.append(element('p','I don’t have a matching note. Try a suggested question or open the work directory.'));
+const askOutput=select('.bm-answer');
+const askStatus=select('.bm-ask-status');
+const askExamples=select('.bm-example');
+const askInput=select('.bm-ask-form input');
+let answerRequest=0;
+let previousTopic=null;
+
+function suggestedQuestions(topics) {
+  const candidates=[
+    ...notes.filter(note=>topics.includes(note.topic)),
+    ...featured.map(topic=>notes.find(note=>note.topic===topic))
+  ];
+  const choices=[...new Set(candidates)].slice(0,4);
+  askExamples.replaceChildren(...choices.map(note=>button(note.question,()=>{
+    askInput.value=note.question;
+    answer(note.question);
+  })));
+}
+
+function renderAnswer(matches) {
+  askOutput.replaceChildren();
+  if(!matches.length) {
+    askOutput.append(
+      element('h3','Explore Varnica’s work'),
+      element('p','Ask about her work at Johnson & Johnson, education, published research, or a project. For example, try “How did you find similar patients?” or “What did you build at the hackathon?”'),
+      linkList([['Public résumé','Varnica_Sharma_Resume.pdf'],['LinkedIn',linkedin]])
+    );
+    return;
+  }
+  for(const note of matches) {
+    const section=element('section','','bm-answer-section');
+    section.append(element('h3',note.title),element('p',note.answer),linkList(note.sources));
+    if(note.project) section.append(button('Open project ↗',()=>{
+      const stall=stallData.find(entry=>entry.cases.includes(note.project));
+      popup.close();
+      visitFromMap(stall,note.project);
+    }));
+    askOutput.append(section);
   }
 }
+
+async function answer(question) {
+  const query=question.trim().slice(0,350);
+  if(!query) return;
+  const request=++answerRequest;
+  const priorTopic=previousTopic;
+  let current=searchNotes(query,{priorTopic});
+  renderAnswer(current);
+  if(current.length) previousTopic=current[0].topic;
+  askStatus.textContent=current.length?'':'Checking for related topics…';
+  const statusTimer=setTimeout(()=>{
+    if(request===answerRequest) askStatus.textContent='';
+  },5500);
+  const scores=await semanticScores(query).catch(()=>null);
+  clearTimeout(statusTimer);
+  if(request!==answerRequest) return;
+  askStatus.textContent='';
+  if(!scores) return;
+  const blended=searchNotes(query,{semantic:scores,priorTopic});
+  if(blended.length&&blended.some((note,i)=>note!==current[i])) {
+    current=blended;
+    renderAnswer(current);
+    previousTopic=current[0].topic;
+  }
+}
+
 ask.addEventListener('click',()=>{
   release();
-  select('.bm-answer').replaceChildren();
-  const local=questions.find(note=>note.ids.includes(openCase));
-  const suggestions=[local,...questions.slice(0,3)].filter((item,i,all)=>item&&all.indexOf(item)===i).slice(0,3);
-  select('.bm-example').replaceChildren(...suggestions.map(note=>button(note.sample,()=>answer(note.sample))));
+  ++answerRequest;
+  previousTopic=null;
+  askOutput.replaceChildren();
+  askStatus.textContent='';
+  askInput.value='';
+  suggestedQuestions(notes.filter(note=>note.project===openCase).map(note=>note.topic));
   popup.showModal();
+  void warmSemanticSearch().catch(()=>{});
 });
 select('.bm-ask-form').addEventListener('submit',event=>{
   event.preventDefault();
-  answer(String(new FormData(event.currentTarget).get('question')));
+  answer(askInput.value);
 });
-select('.bm-dialog-close').addEventListener('click',()=>popup.close());
-popup.addEventListener('close',()=>ask.focus({preventScroll:true}));
+popup.querySelector('.bm-dialog-close').addEventListener('click',()=>popup.close());
+popup.addEventListener('close',()=>{
+  ++answerRequest;
+  if(mode!=='shop'&&mode!=='arrive') ask.focus({preventScroll:true});
+});
 updatePassport();
 
 async function makeMarket() {

@@ -63,6 +63,12 @@ body { margin:0; background:#111029; }
 #block-market .bm-ask-form input { flex:1; min-width:170px; border-radius:4px; padding:7px; border:1px solid #8c69a8; background:#fff8ff; }
 #block-market .bm-example { padding:7px 0; display:flex; gap:7px; flex-wrap:wrap; }
 #block-market .bm-example button { min-height:40px; padding:4px 7px; background:#e2cffa; border:1px solid #8d66ae; border-radius:5px; font-size:12px; font-weight:600; }
+#block-market .bm-ask-status { margin-top:5px; color:#5e426b; }
+#block-market .bm-ask-status:empty { display:none; }
+#block-market .bm-answer-section { padding:11px 0; border-top:1px solid #d2b3e0; }
+#block-market .bm-answer h3 { margin-bottom:5px; }
+#block-market .bm-answer-section p { margin-bottom:5px; }
+#block-market .bm-answer-section>button { margin-top:5px; }
 #block-market .bm-fail { position:absolute; inset:0; display:grid; place-items:center; padding:16px; text-align:center; }
 #block-market .bm-fail button { margin:8px auto 0; }
 @media(max-width:640px) {

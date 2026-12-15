@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Varnica Sharma · Product Engineer</title>
 <meta name="description" content="Varnica Sharma, Product Engineer at Johnson &amp; Johnson. Explore projects in document automation, demand forecasting, natural language processing, and healthcare research.">
-  <link rel="stylesheet" href="main.css?v=10">
+  <link rel="stylesheet" href="main.css?v=11">
 </head>
 <body>
 <div id="block-market">
@@ -75,9 +75,10 @@
   <dialog class="bm-dialog" aria-labelledby="bm-ask-title">
     <button class="bm-dialog-close" type="button" aria-label="Close">×</button>
     <h2 id="bm-ask-title">Ask Varnica</h2>
-    <p>Search a few portfolio notes in this preview.</p>
-    <form class="bm-ask-form"><input name="question" aria-label="Ask about my work" placeholder="What did you build at J&J?" required><button class="bm-cta" type="submit">Ask ↗</button></form>
+    <p>Ask about my experience, projects, education, or research.</p>
+    <form class="bm-ask-form"><input name="question" aria-label="Ask about my work" placeholder="What did you build at J&J?" maxlength="350" required><button class="bm-cta" type="submit">Ask ↗</button></form>
     <div class="bm-example"></div>
+    <p class="bm-ask-status" role="status"></p>
     <div class="bm-answer" aria-live="polite"></div>
   </dialog>
   <dialog class="bm-dialog bm-directory-dialog" aria-labelledby="bm-directory-title">
@@ -158,6 +159,6 @@ THE SOFTWARE.
     </div>
   </dialog>
 </div>
-<script type="module" src="main.js?v=10"></script>
+<script type="module" src="main.js?v=12"></script>
 </body>
 </html>
