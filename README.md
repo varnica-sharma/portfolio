@@ -2,7 +2,7 @@
 
 [View the live portfolio](https://varnicasharma.netlify.app/) · [View my résumé](https://varnicasharma.netlify.app/Varnica_Sharma_Resume.pdf)
 
-[Watch the portfolio walkthrough](docs/portfolio-walkthrough.mp4)
+[Watch the portfolio browser test](docs/portfolio-walkthrough.mp4)
 
 I’m a Product Engineer at Johnson & Johnson. This portfolio brings together my work in document automation, demand forecasting, natural language processing, and healthcare research.
 
