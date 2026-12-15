@@ -513,6 +513,7 @@ function openProjectCard(stall,id) {
   updatePassport();
   stallLabel.textContent=stall.name;
   select('.bm-case-picker').hidden=stall.cases.length===1;
+  select('.bm-exit').textContent=quickVisit?'← Back to the board':'← Back to Work Map';
   projectTabs.replaceChildren(...stall.cases.map(key => {
     const label={role:'Current role',jjt:'JJT internship',ecrf:'eCRF hackathon',gcn:'Alzheimer’s graph model',chemo:'Chemo-response model'}[key]||work[key].title;
     const tab=button(label,()=>{
@@ -635,16 +636,16 @@ function openDirectory() {
   }));
   directory.showModal();
 }
-directoryButton.addEventListener('click',openDirectory);
+for(const trigger of root.querySelectorAll('.bm-directory-button, .bm-map, .bm-fallback-map')) {
+  trigger.addEventListener('click',openDirectory);
+}
 select('.bm-directory-close').addEventListener('click',()=>directory.close());
-directory.addEventListener('close',()=>{
-  if(mode!=='arrive'&&mode!=='shop') directoryButton.focus({preventScroll:true});
-});
 select('.bm-exit').addEventListener('click',()=>{
   if(quickVisit) return;
   shop.hidden=true;
   mode='intro';
   directoryButton.focus({preventScroll:true});
+  openDirectory();
 });
 
 const questions=[
@@ -701,7 +702,7 @@ async function makeMarket() {
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
   renderer.outputColorSpace=t.SRGBColorSpace;
   renderer.domElement.tabIndex=0;
-  renderer.domElement.setAttribute('aria-label','Interactive project map. Use the arrow keys or WASD to ride, and press E to open a nearby project.');
+  renderer.domElement.setAttribute('aria-label','Interactive project map. Click a stall or ride with the arrow keys or WASD and press E beside a stall.');
   view.append(renderer.domElement);
   scene.add(new t.HemisphereLight('#f1deff','#5c3480',2.05));
   const key=new t.DirectionalLight('#ffe1cb',2.35);
@@ -926,12 +927,81 @@ async function makeMarket() {
   stringLights(6.5,-11.5,11.5,6.1);
   stringLights(-4.9,-11.4,11.4,6.4);
   stringLights(-13,-10.5,10.5,7.1);
-  for(let i=0;i<19;i++) {
-    const x=-36+i*4.1,z=-31-(i%4)*3.9,h=4.8+(i*17%13)*1.18,w=2.5+(i%4)*.53;
-    box(scene,x,h/2-.45,z,w,h,3.2,['#392d57','#30264c','#47325f'][i%3]);
-    for(let yy=1.65;yy<h-.6;yy+=1.13) for(let xx=-w*.34;xx<w*.34+.05;xx+=.64)
-      if((Math.round(yy*4)+i+Math.round(xx*4))%3!==0) box(scene,x+xx,yy,z+1.62,.24,.36,.04,i%3?'#f6ad92':'#b1a3eb',true);
+  const windowColors=['#f6ad92','#b1a3eb','#8bd7d4'];
+  const windows=windowColors.map(()=>[]);
+  function skyline(count,offset,angle,colors,seed) {
+    const row=new t.Group();
+    row.rotation.y=angle;
+    scene.add(row);
+    for(let i=0;i<count;i++) {
+      const index=i+seed;
+      const x=(i-(count-1)/2)*4.1,z=-offset-(index%4)*3.9;
+      const h=4.8+(index*17%13)*1.18,w=2.5+(index%4)*.53;
+      box(row,x,h/2-.45,z,w,h,3.2,colors[index%colors.length]);
+      for(let y=1.65;y<h-.6;y+=1.13) for(let dx=-w*.34;dx<w*.34+.05;dx+=.64) {
+        if((Math.round(y*4)+index+Math.round(dx*4))%3===0) continue;
+        windows[index%windowColors.length].push({x:x+dx,y,z:z+1.62,angle});
+      }
+    }
   }
+  skyline(19,31,0,['#392d57','#30264c','#47325f'],0);
+  skyline(19,30,Math.PI,['#3e3058','#4b3560','#343158'],5);
+  skyline(13,35,Math.PI/2,['#3a315c','#353454'],3);
+  skyline(13,35,-Math.PI/2,['#433260','#342e57'],9);
+  const windowShape=new t.Object3D();
+  windowShape.scale.set(.24,.36,.04);
+  windows.forEach((lights,index)=>{
+    const mesh=new t.InstancedMesh(blockGeo,mat(windowColors[index],true),lights.length);
+    lights.forEach(({x,y,z,angle},i)=>{
+      windowShape.position.set(x*Math.cos(angle)+z*Math.sin(angle),y,z*Math.cos(angle)-x*Math.sin(angle));
+      windowShape.rotation.y=angle;
+      windowShape.updateMatrix();
+      mesh.setMatrixAt(i,windowShape.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate=true;
+    scene.add(mesh);
+  });
+
+  for(const x of [-4.8,4.8]) {
+    box(scene,x,1.85,21.65,.48,3.7,.48,'#745b89');
+    box(scene,x,2.05,21.38,.14,2.9,.055,'#e999d0',true);
+  }
+  box(scene,0,3.76,21.65,10.14,.38,.54,'#795e9d');
+  box(scene,0,3.76,21.34,8.2,.09,.06,'#a5e6dc',true);
+  lamp(-10.8,20.7);
+  lamp(10.8,20.7);
+
+  function skyVehicle({z,y,phase,speed,color,metro=false}) {
+    const vehicle=new t.Group();
+    const carLength=metro?3.25:2.85;
+    vehicle.rotation.y=speed<0?Math.PI:0;
+    if(metro) box(vehicle,0,.02,0,.75,.24,.52,'#76688d');
+    for(const x of metro?[-1.87,1.87]:[0]) {
+      box(vehicle,x,0,0,carLength,.46,1.02,color);
+      box(vehicle,x-.10,.34,0,carLength*.77,.42,.78,'#3a315e');
+      for(const side of [-1,1]) {
+        box(vehicle,x,-.16,side*.57,carLength*.77,.16,.23,'#59517c');
+        box(vehicle,x-.12,-.25,side*.57,carLength*.64,.055,.15,'#a3ece0',true);
+        for(const windowX of [-.69,0,.69]) {
+          box(vehicle,x+windowX,.32,side*.40,.48,.18,.04,'#bbe9ff',true);
+        }
+      }
+    }
+    const nose=metro?3.47:1.38;
+    box(vehicle,nose-.13,.12,0,.51,.37,.67,color);
+    box(vehicle,nose+.14,.13,0,.055,.14,.46,'#fff2c5',true);
+    box(vehicle,-nose,0,0,.10,.14,.68,'#ed8bad',true);
+    vehicle.position.set(phase,y,z);
+    scene.add(vehicle);
+    return {vehicle,y,phase,speed};
+  }
+  const skyTraffic=[
+    skyVehicle({z:-25,y:7,phase:-9,speed:5.4,color:'#9270ba'}),
+    skyVehicle({z:-31,y:8.1,phase:15,speed:-4.2,color:'#bd718f',metro:true}),
+    skyVehicle({z:24,y:6.5,phase:10,speed:-5.0,color:'#699caa'}),
+    skyVehicle({z:31,y:7.3,phase:-19,speed:3.9,color:'#9775aa',metro:true})
+  ];
+  let flightTime=0;
   for(let i=0;i<55;i++) {
     const x=(i*7.35%70)-35, y=8+(i*3.18%18);
     box(scene,x,y,-52-(i%4),.11+(i%4)*.035,.11,.12,i%3?'#a49cce':'#ffd8bb',true);
@@ -963,7 +1033,8 @@ async function makeMarket() {
   shadow.rotation.x=-Math.PI/2;
   shadow.scale.y=1.36;
   scene.add(shadow);
-  const position=new t.Vector3(0,0,9.8);
+  const spawn=new t.Vector3(0,0,9.8);
+  const position=spawn.clone();
   let heading=0;
   let speed=0;
   let lift=0;
@@ -975,10 +1046,14 @@ async function makeMarket() {
   const keyMap={ArrowUp:'forward',w:'forward',ArrowDown:'reverse',s:'reverse',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
   const held=new Set();
   const pads=new Set();
+  const padTimers=new Map();
   const map=select('.bm-map');
-  const mapContext=map.getContext('2d');
+  const mapContext=map.querySelector('canvas').getContext('2d');
   const park=select('.bm-open');
   const hopButton=select('.bm-hop');
+  const worldHelp=select('.bm-world-help');
+  const passport=select('.bm-passport');
+  const restart=select('.bm-restart');
   const message=select('.bm-instruction');
   const gentle=(a,b,k,dt) => a+(b-a)*(1-Math.exp(-k*dt));
   const offset=new t.Vector3();
@@ -988,9 +1063,15 @@ async function makeMarket() {
   const mobile=() => view.clientWidth < 641;
 
   function syncInputs() {
-    root.querySelectorAll('[data-drive]').forEach(b => b.toggleAttribute('data-press',held.has(b.dataset.drive)||pads.has(b.dataset.drive)));
+    root.querySelectorAll('[data-drive]').forEach(b => b.toggleAttribute('data-press',controls(b.dataset.drive)));
   }
-  release=() => { held.clear(); pads.clear(); syncInputs(); };
+  release=() => {
+    held.clear();
+    pads.clear();
+    padTimers.forEach(clearTimeout);
+    padTimers.clear();
+    syncInputs();
+  };
   function hop() {
     if(mode==='ride' && lift===0) liftSpeed=reduced.matches?3.3:4.85;
   }
@@ -1013,7 +1094,8 @@ async function makeMarket() {
     mode='arrive';
     dock.hidden=true;
     map.hidden=true;
-    select('.bm-world-help').hidden=true;
+    worldHelp.hidden=false;
+    passport.hidden=true;
     shop.style.setProperty('--stall-accent',destination.tone[2]);
     travel={start:performance.now(),from:camera.position.clone(),aim:look.clone()};
   }
@@ -1024,39 +1106,104 @@ async function makeMarket() {
     shop.hidden=true;
     travel={start:performance.now(),from:camera.position.clone(),aim:look.clone()};
   }
-  start.addEventListener('click',() => {
+  function showRideControls() {
     mode='ride';
-    intro.hidden=true;
+    updateNearbyStall();
     dock.hidden=false;
-    select('.bm-world-help').hidden=false;
+    worldHelp.hidden=false;
+    passport.hidden=false;
     map.hidden=false;
     renderer.domElement.focus({preventScroll:true});
+  }
+  start.addEventListener('click',()=>{
+    intro.hidden=true;
+    showRideControls();
+  });
+  restart.addEventListener('click',()=>{
+    release();
+    mode='intro';
+    position.copy(spawn);
+    heading=0;
+    speed=0;
+    lift=0;
+    liftSpeed=0;
+    rider.rotation.z=0;
+    board.rotation.z=0;
+    near=null;
+    selectedStall=null;
+    selectedCase=null;
+    openCase=null;
+    travel=null;
+    visited.clear();
+    worldStalls.forEach(stall=>{
+      stall.ring.material.color.set(stall.tone[2]);
+      stall.shutter.position.y=1.79;
+    });
+    updatePassport();
+    shop.hidden=true;
+    dock.hidden=true;
+    map.hidden=true;
+    worldHelp.hidden=true;
+    intro.hidden=false;
+    follow();
+    camera.position.copy(desired);
+    look.copy(targetLook);
+    start.focus({preventScroll:true});
   });
   select('.bm-exit').addEventListener('click',leaveShop);
-  park.addEventListener('click',()=>openShop());
+  park.addEventListener('click',()=>{
+    if(near) openShop();
+    else openDirectory();
+  });
   renderer.domElement.addEventListener('webglcontextlost',event => {
     event.preventDefault();
     release();
     cancelAnimationFrame(frame);
-    intro.hidden=true; shop.hidden=true; dock.hidden=true; map.hidden=true;
-    select('.bm-world-help').hidden=true;
+    quickVisit=null;
+    intro.hidden=true; dock.hidden=true; map.hidden=true;
+    worldHelp.hidden=true;
     select('.bm-fail').hidden=false;
+    if(mode==='arrive') openProjectCard(selectedStall,selectedCase);
+    if(!shop.hidden) select('.bm-exit').textContent='← Back to Work Map';
+    mode=shop.hidden?'intro':'shop';
   });
   root.querySelectorAll('[data-drive]').forEach(b => {
     const dir=b.dataset.drive;
+    let pressedAt=0;
     b.addEventListener('pointerdown',event => {
       if(event.button!==0||mode!=='ride') return;
       event.preventDefault();
+      clearTimeout(padTimers.get(dir));
+      padTimers.delete(dir);
+      pressedAt=performance.now();
       pads.add(dir);
       b.setPointerCapture(event.pointerId);
       syncInputs();
     });
-    ['pointerup','pointercancel','lostpointercapture'].forEach(name => b.addEventListener(name,() => { pads.delete(dir); syncInputs(); }));
-    b.addEventListener('click',event => {
-      if(event.detail!==0||mode!=='ride') return;
+    function releasePad() {
+      pads.delete(dir);
+      syncInputs();
+    }
+    function nudge() {
+      clearTimeout(padTimers.get(dir));
       pads.add(dir);
       syncInputs();
-      setTimeout(() => { pads.delete(dir); syncInputs(); },175);
+      padTimers.set(dir,setTimeout(()=>{
+        padTimers.delete(dir);
+        releasePad();
+      },175));
+    }
+    b.addEventListener('pointerup',()=>{
+      if(!pads.has(dir)) return;
+      if(mode==='ride'&&performance.now()-pressedAt<120) nudge();
+      else releasePad();
+    });
+    b.addEventListener('pointercancel',releasePad);
+    b.addEventListener('lostpointercapture',()=>{
+      if(!padTimers.has(dir)) releasePad();
+    });
+    b.addEventListener('click',event=>{
+      if(mode==='ride'&&event.detail===0) nudge();
     });
   });
   document.addEventListener('keydown',event => {
@@ -1065,7 +1212,7 @@ async function makeMarket() {
     const k=event.key.length===1?event.key.toLowerCase():event.key;
     if(keyMap[k]) {
       event.preventDefault();
-      held.add(keyMap[k]);
+      held.add(k);
       syncInputs();
     }
     if(k===' ' && (event.target===renderer.domElement||event.target===document.body)) { event.preventDefault(); if(!event.repeat) hop(); }
@@ -1073,12 +1220,12 @@ async function makeMarket() {
   });
   document.addEventListener('keyup',event => {
     const k=event.key.length===1?event.key.toLowerCase():event.key;
-    if(keyMap[k]) { held.delete(keyMap[k]); syncInputs(); }
+    if(keyMap[k]) { held.delete(k); syncInputs(); }
   });
   window.addEventListener('blur',release);
   document.addEventListener('visibilitychange',() => { if(document.hidden) release(); });
 
-  function controls(dir) { return held.has(dir)||pads.has(dir); }
+  function controls(dir) { return pads.has(dir)||Array.from(held).some(key=>keyMap[key]===dir); }
   function free(x,z) {
     return Math.abs(x)<21.5 && z<20.3 && z>-20.2 &&
       !solids.some(s => Math.abs(s.x-x)<s.hx+.36 && Math.abs(s.z-z)<s.hz+.36);
@@ -1101,11 +1248,15 @@ async function makeMarket() {
     }
     rider.rotation.z=gentle(rider.rotation.z,-steer*.24*Math.min(1,Math.abs(speed)/3),9,dt);
     board.rotation.z=rider.rotation.z*.43;
-    near=worldStalls.find(stall=>position.distanceTo(stall.door)<2.0)||null;
-    park.hidden=!near;
-    if(near) park.textContent='Open '+near.name+' ↗';
-    const copy=near?near.name+' · Press E or tap Open stall.':'Follow the pink path to Engineering, or choose another stall in the Work map.';
-    select('.bm-prompt').hidden=Boolean(near);
+    updateNearbyStall();
+  }
+  function updateNearbyStall() {
+    if(!near||position.distanceTo(near.door)>2.55) {
+      near=worldStalls.find(stall=>position.distanceTo(stall.door)<2)||null;
+    }
+    const action=near?'Open '+near.name+' ↗':'Open Work Map ↗';
+    if(park.textContent!==action) park.textContent=action;
+    const copy=near?'Click the stall or press E.':'Click a stall or follow the pink path to Engineering.';
     if(message.textContent!==copy) message.textContent=copy;
   }
   function follow() {
@@ -1139,17 +1290,27 @@ async function makeMarket() {
   }
   const ray=new t.Raycaster();
   const pointer=new t.Vector2();
-  renderer.domElement.addEventListener('click',event=>{
-    if(mode!=='ride'||directory.open||popup.open||profileOpen()) return;
+  const stallMeshes=worldStalls.map(stall=>stall.g);
+  function stallAtPointer(event) {
+    if((mode!=='ride'&&mode!=='intro')||directory.open||popup.open||profileOpen()) return null;
     const bounds=renderer.domElement.getBoundingClientRect();
     pointer.set((event.clientX-bounds.left)/bounds.width*2-1,1-(event.clientY-bounds.top)/bounds.height*2);
     ray.setFromCamera(pointer,camera);
-    const hit=ray.intersectObjects(worldStalls.map(stall=>stall.g),true)[0];
-    if(!hit) return;
+    const hit=ray.intersectObjects(stallMeshes,true)[0];
+    if(!hit) return null;
     let object=hit.object;
     while(object.parent&&object.parent!==scene) object=object.parent;
-    const stall=worldStalls.find(entry=>entry.g===object);
-    if(stall) openShop(stall,null,stall!==near);
+    return worldStalls.find(entry=>entry.g===object);
+  }
+  renderer.domElement.addEventListener('pointermove',event=>{
+    if(event.pointerType==='mouse') renderer.domElement.style.cursor=stallAtPointer(event)?'pointer':'';
+  });
+  renderer.domElement.addEventListener('click',event=>{
+    const stall=stallAtPointer(event);
+    if(stall) {
+      renderer.domElement.style.cursor='';
+      openShop(stall,null,mode==='intro'||stall!==near);
+    }
   });
   const up=new t.Vector3(0,1,0);
   const prev=new t.Vector3();
@@ -1161,6 +1322,11 @@ async function makeMarket() {
   function draw(time) {
     const dt=Math.min(.05,Math.max(0,(time-previous)/1000));
     previous=time;
+    if(!reduced.matches) flightTime+=dt;
+    for(const {vehicle,y,phase,speed} of skyTraffic) {
+      vehicle.position.x=((phase+50+flightTime*speed)%100+100)%100-50;
+      vehicle.position.y=y+(reduced.matches?0:Math.sin(flightTime*1.6+phase)*.11);
+    }
     if(mode==='ride') ride(dt);
     avatar.position.copy(position);
     avatar.position.y=lift+(reduced.matches?0:.08+Math.sin(time*.005)*.047);
@@ -1191,11 +1357,7 @@ async function makeMarket() {
           mode='shop';
           openProjectCard(selectedStall,selectedCase);
         } else {
-          mode='ride';
-          dock.hidden=false;
-          map.hidden=false;
-          select('.bm-world-help').hidden=false;
-          renderer.domElement.focus({preventScroll:true});
+          showRideControls();
         }
       }
     } else {
@@ -1211,7 +1373,9 @@ async function makeMarket() {
   start.disabled=false;
   start.textContent='Explore my work ↗';
 }
-makeMarket().catch(() => {
+makeMarket().catch(error => {
+  console.warn('The portfolio 3D scene could not start.',error);
+  quickVisit=null;
   intro.hidden=true;
   select('.bm-fail').hidden=false;
 });

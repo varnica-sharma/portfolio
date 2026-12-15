@@ -1,45 +1,48 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 body { margin:0; background:#111029; }
 #block-market,#block-market * { box-sizing:border-box; }
-#block-market { --paper:#f8efff; --ink:#201632; --lime:#daf66b; --pink:#ff8ca8; --violet:#be9ef8; --mono:"IBM Plex Mono",ui-monospace,monospace; background:#131129; color:var(--paper); font:400 16px/1.45 "Space Grotesk",system-ui,sans-serif; text-align:left; isolation:isolate; }
+#block-market { --paper:#f8efff; --ink:#201632; --lime:#daf66b; --pink:#ff8ca8; --violet:#be9ef8; --mono:"IBM Plex Mono",ui-monospace,monospace; background:#131129; color:var(--paper); font:400 16px/1.45 "Space Grotesk",system-ui,sans-serif; text-align:left; isolation:isolate; display:flex; flex-direction:column; height:100vh; height:100dvh; }
 #block-market [hidden] { display:none !important; }
 #block-market :is(h1,h2,h3,p) { margin:0; }
 #block-market :is(a,button,input) { color:inherit; font:inherit; }
 #block-market a { text-underline-offset:4px; }
 #block-market button { cursor:pointer; }
 #block-market :is(button,a,input,canvas):focus-visible { outline:3px solid #e2fa86; outline-offset:3px; }
-#block-market .bm-top { min-height:62px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 14px; padding:8px clamp(12px,3vw,37px); background:#18162f; border-bottom:1px solid #59416e; }
+#block-market .bm-top { position:sticky; top:0; z-index:4; flex:none; min-height:62px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 14px; padding:8px clamp(12px,3vw,37px); background:#18162f; border-bottom:1px solid #59416e; }
 #block-market .bm-brand { display:flex; align-items:center; gap:9px; font-weight:700; font-size:15px; }
 #block-market .bm-mark { width:25px; height:25px; display:grid; place-items:center; color:#211630; background:var(--lime); transform:rotate(-9deg); font-size:18px; }
 #block-market .bm-nav { display:flex; gap:10px; align-items:center; }
 #block-market .bm-nav :is(a,button) { font-size:13px; font-weight:700; }
 #block-market .bm-quiet { min-height:44px; padding:5px 11px; background:#291c44; border:1px solid #785993; border-radius:5px; }
-#block-market .bm-stage { position:relative; min-width:0; height:clamp(550px,66vw,760px); isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 65% 45%,#4d3f77,#1b1839 68%); }
+#block-market .bm-stage { position:relative; min-width:0; min-height:285px; flex:1; isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 65% 45%,#4d3f77,#1b1839 68%); }
 #block-market .bm-view { width:100%; height:100%; position:absolute; inset:0; }
 #block-market .bm-view canvas { display:block; width:100%; height:100%; }
 #block-market .bm-world-help { position:absolute; inset:15px 14px auto; z-index:1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; pointer-events:none; }
 #block-market .bm-chip { display:inline-flex; align-items:center; gap:7px; background:#201533ed; padding:8px 10px; border:1px solid #886ba5; border-radius:5px; font:600 11px/1.4 var(--mono); color:#f7e7ff; }
-#block-market .bm-chip b { color:var(--lime); }
+#block-market .bm-restart { pointer-events:auto; font-size:13px; font-weight:700; }
+#block-market .bm-restart:hover { background:#392653; }
 #block-market .bm-intro { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:start; pointer-events:none; padding:24px clamp(16px,5vw,67px) 53px; background:linear-gradient(90deg,#15102cf6 0%,#14102bdb 24%,#1814315e 51%,transparent 75%); }
-#block-market .bm-intro-inner { max-width:min(45%,465px); pointer-events:auto; }
+#block-market .bm-intro-inner { max-width:min(45%,465px); }
 #block-market .bm-kicker { color:var(--lime); font:600 11px/1.4 var(--mono); text-transform:uppercase; letter-spacing:.13em; }
-#block-market .bm-intro h1 { font-size:clamp(58px,9vw,132px); line-height:.94; font-weight:700; letter-spacing:-.045em; margin:11px 0 17px; }
-#block-market .bm-intro h1 span { display:block; color:var(--pink); }
+#block-market .bm-intro h1 { font-size:clamp(54px,7.8vw,112px); line-height:1.02; font-weight:600; letter-spacing:-.015em; margin:11px 0 17px; }
+#block-market .bm-intro h1 .bm-surname { display:block; color:var(--pink); }
 #block-market .bm-intro p:not(.bm-kicker) { color:#efe1f9; font-size:clamp(14px,1.5vw,18px); max-width:31ch; }
 #block-market .bm-cta { display:inline-flex; align-items:center; gap:14px; justify-content:center; min-height:44px; padding:7px 13px; border:2px solid #201632; border-radius:3px; background:var(--lime); color:var(--ink); font-weight:700; font-size:14px; box-shadow:3px 3px #7d9c33; }
 #block-market .bm-cta:active { translate:0 2px; box-shadow:1px 1px #7d9c33; }
 #block-market .bm-cta:disabled { opacity:.5; cursor:default; }
-#block-market .bm-intro .bm-cta { margin:17px 0 0; }
+#block-market .bm-intro .bm-cta { margin:17px 0 0; pointer-events:auto; }
 #block-market .bm-dock { position:absolute; z-index:2; bottom:15px; left:14px; right:14px; display:flex; align-items:end; justify-content:space-between; gap:9px; pointer-events:none; }
 #block-market .bm-controls { display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(2,41px); gap:5px; pointer-events:auto; }
 #block-market .bm-controls button { display:grid; place-items:center; touch-action:none; background:#26193dea; border:1px solid #c0a1e1; border-radius:5px; font-size:18px; font-weight:700; }
 #block-market .bm-controls button:first-child { grid-column:2; }
 #block-market .bm-controls button:nth-child(2) { grid-column:1; }
 #block-market .bm-controls button[data-press] { background:var(--lime); color:var(--ink); }
-#block-market .bm-dock-status { display:grid; justify-items:end; align-content:end; gap:7px; pointer-events:auto; flex:1; text-align:right; }
+#block-market .bm-dock-status { display:grid; justify-items:end; align-content:end; gap:7px; min-width:0; text-align:right; }
+#block-market .bm-dock-status button { pointer-events:auto; }
 #block-market .bm-hop { font-size:13px; font-weight:700; min-width:65px; }
 #block-market .bm-dock-status p { font-size:12px; background:#211630ea; border:1px solid #795c98; border-radius:5px; padding:8px 10px; max-width:42ch; }
-#block-market .bm-map { position:absolute; z-index:2; top:57px; right:14px; width:109px; height:88px; border:1px solid #906fb2; border-radius:5px; background:#231838e8; pointer-events:none; }
+#block-market .bm-map { position:absolute; z-index:2; top:57px; right:14px; width:109px; height:88px; border:1px solid #906fb2; border-radius:5px; background:#231838e8; padding:0; overflow:hidden; }
+#block-market .bm-map canvas { display:block; width:100%; height:100%; }
 #block-market .bm-shop { position:absolute; z-index:3; top:64px; bottom:14px; right:14px; width:min(36%,335px); overflow:auto; display:flex; flex-direction:column; gap:8px; max-height:max-content; height:max-content; padding:14px; background:#f3e7ff; color:var(--ink); border:2px solid #281037; border-radius:6px; box-shadow:4px 5px #75469d; }
 #block-market .bm-shop h2 { font-size:clamp(23px,3.4vw,40px); line-height:.95; letter-spacing:-.07em; margin-right:8px; }
 #block-market .bm-shop .bm-kicker { color:#613684; }
@@ -59,13 +62,12 @@ body { margin:0; background:#111029; }
 #block-market .bm-example { padding:7px 0; display:flex; gap:7px; flex-wrap:wrap; }
 #block-market .bm-example button { min-height:40px; padding:4px 7px; background:#e2cffa; border:1px solid #8d66ae; border-radius:5px; font-size:12px; font-weight:600; }
 #block-market .bm-fail { position:absolute; inset:0; display:grid; place-items:center; padding:16px; text-align:center; }
-#block-market .bm-fail a { color:var(--lime); }
+#block-market .bm-fail button { margin:8px auto 0; }
 @media(max-width:640px) {
-  #block-market .bm-stage { height:clamp(550px,120vw,690px); }
   #block-market .bm-intro { justify-content:end; padding-bottom:34px; background:linear-gradient(0deg,#17102afa 0%,#17102ae8 23%,transparent 66%); }
   #block-market .bm-intro-inner { max-width:none; }
-  #block-market .bm-intro h1 { font-size:clamp(50px,13vw,76px); margin-bottom:9px; }
-  #block-market .bm-intro h1 span { display:inline; }
+  #block-market .bm-intro h1 { font-size:clamp(40px,10.4vw,66px); margin-bottom:9px; }
+  #block-market .bm-intro h1 .bm-surname { display:inline-block; }
   #block-market .bm-intro .bm-cta { margin-top:10px; }
   #block-market .bm-dock { bottom:10px; inset-inline:8px; gap:6px; }
   #block-market .bm-controls { grid-template-columns:repeat(3,44px); grid-template-rows:repeat(2,44px); }
@@ -74,6 +76,10 @@ body { margin:0; background:#111029; }
   #block-market .bm-world-help { inset:10px 8px auto; }
   #block-market .bm-chip { padding:5px 6px; font-size:10px; }
   #block-market .bm-shop { inset:auto 8px 8px; width:auto; padding:9px; gap:6px; max-height:58%; }
+}
+@media(max-height:540px) {
+  #block-market .bm-intro { padding-block:14px; }
+  #block-market .bm-intro h1 { font-size:clamp(34px,7vw,60px); margin-block:6px 9px; }
 }
 @media(prefers-reduced-motion:reduce){ #block-market *,#block-market *::before,#block-market *::after { animation:none !important; transition:none !important; } }
 
@@ -364,7 +370,7 @@ body { margin:0; background:#111029; }
 #block-market .bm-intro .bm-hero-role { text-transform:none; letter-spacing:.035em; font-size:clamp(12px,1.55vw,17px); }
 
 #block-market .bm-nav { flex-wrap:wrap; }
-#block-market .bm-resume-link { display:inline-flex; align-items:center; text-decoration:none; }
+#block-market .bm-resume-link { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
 #block-market .bm-resume-link:hover { background:#392653; }
 #block-market .bm-profile-links>.bm-contact-email {
   grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; text-decoration:none;
@@ -384,3 +390,7 @@ body { margin:0; background:#111029; }
 #block-market .bm-profile-links .bm-social-icon svg { display:block; width:16px; height:16px; }
 #block-market .bm-social-linkedin .bm-social-icon { background:#e1edfa; color:#0a5590; }
 #block-market .bm-social-x .bm-social-icon { background:#292331; color:#fff7ff; }
+@media(min-width:360px) and (max-width:640px) {
+  #block-market .bm-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); width:100%; }
+  #block-market .bm-nav .bm-quiet { padding-inline:3px; line-height:1.25; }
+}
