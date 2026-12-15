@@ -889,6 +889,34 @@ async function makeMarket() {
     const v=box(scene,0,.026,8-i*2.05,.52,.027,.33,'#f888ac',true);
     v.rotation.y=Math.PI/4;
   }
+  const starShape=new t.Shape();
+  for(let i=0;i<10;i++) {
+    const angle=Math.PI/2+i*Math.PI/5;
+    const radius=i%2===0?.58:.26;
+    const x=radius*Math.cos(angle),y=radius*Math.sin(angle);
+    if(i===0) starShape.moveTo(x,y);
+    else starShape.lineTo(x,y);
+  }
+  starShape.closePath();
+  const starGeometry=new t.ExtrudeGeometry(starShape,{depth:.15,bevelEnabled:false});
+  starGeometry.translate(0,0,-.075);
+  const starRing=new t.RingGeometry(.70,.80,24);
+  const skyStars=worldStalls.map((stall,i)=>{
+    const x=i===0?0:stall.door.x+Math.sin(stall.angle)*3.25;
+    const z=i===0?5:stall.door.z+Math.cos(stall.angle)*3.25;
+    const color=['#ffe380','#ff9ec0','#9defff','#dcf59b','#c9b8ff'][i];
+    const marker=new t.Group();
+    marker.position.set(x,0,z);
+    const star=new t.Mesh(starGeometry,mat(color,true));
+    star.position.y=2.12;
+    marker.add(star);
+    const ring=new t.Mesh(starRing,new t.MeshBasicMaterial({color,side:t.DoubleSide,transparent:true,opacity:.64}));
+    ring.rotation.x=-Math.PI/2;
+    ring.position.y=.037;
+    marker.add(ring);
+    scene.add(marker);
+    return {marker,star,x,z,color};
+  });
   worldStalls.slice(1).forEach(stall=>{
     const side=Math.sign(stall.x);
     for(let i=0;i<6;i++) {
@@ -971,17 +999,18 @@ async function makeMarket() {
   lamp(-10.8,20.7);
   lamp(10.8,20.7);
 
-  function skyVehicle({z,y,phase,speed,color,metro=false}) {
+  function skyVehicle({z,y,phase,speed,color,metro=false,slope=0,trim='#a3ece0'}) {
     const vehicle=new t.Group();
     const carLength=metro?3.25:2.85;
-    vehicle.rotation.y=speed<0?Math.PI:0;
+    vehicle.rotation.y=-Math.atan(slope)+(speed<0?Math.PI:0);
     if(metro) box(vehicle,0,.02,0,.75,.24,.52,'#76688d');
     for(const x of metro?[-1.87,1.87]:[0]) {
       box(vehicle,x,0,0,carLength,.46,1.02,color);
       box(vehicle,x-.10,.34,0,carLength*.77,.42,.78,'#3a315e');
       for(const side of [-1,1]) {
         box(vehicle,x,-.16,side*.57,carLength*.77,.16,.23,'#59517c');
-        box(vehicle,x-.12,-.25,side*.57,carLength*.64,.055,.15,'#a3ece0',true);
+        box(vehicle,x-.12,-.23,side*.57,carLength*.74,.08,.15,trim,true);
+        box(vehicle,x,.09,side*.52,carLength*.64,.07,.045,trim,true);
         for(const windowX of [-.69,0,.69]) {
           box(vehicle,x+windowX,.32,side*.40,.48,.18,.04,'#bbe9ff',true);
         }
@@ -991,15 +1020,18 @@ async function makeMarket() {
     box(vehicle,nose-.13,.12,0,.51,.37,.67,color);
     box(vehicle,nose+.14,.13,0,.055,.14,.46,'#fff2c5',true);
     box(vehicle,-nose,0,0,.10,.14,.68,'#ed8bad',true);
-    vehicle.position.set(phase,y,z);
+    vehicle.position.set(phase,y,z+phase*slope);
     scene.add(vehicle);
-    return {vehicle,y,phase,speed};
+    return {vehicle,y,z,phase,speed,slope};
   }
   const skyTraffic=[
     skyVehicle({z:-25,y:7,phase:-9,speed:5.4,color:'#9270ba'}),
     skyVehicle({z:-31,y:8.1,phase:15,speed:-4.2,color:'#bd718f',metro:true}),
     skyVehicle({z:24,y:6.5,phase:10,speed:-5.0,color:'#699caa'}),
-    skyVehicle({z:31,y:7.3,phase:-19,speed:3.9,color:'#9775aa',metro:true})
+    skyVehicle({z:31,y:7.3,phase:-19,speed:3.9,color:'#9775aa',metro:true}),
+    skyVehicle({z:-16,y:7.2,phase:-5,speed:5.8,slope:.46,color:'#427c9d',trim:'#a6fffb',metro:true}),
+    skyVehicle({z:-23,y:8.3,phase:8,speed:-6.6,slope:-.43,color:'#b9628c',trim:'#ffc486'}),
+    skyVehicle({z:22,y:6.8,phase:11,speed:-5.5,slope:.42,color:'#745db8',trim:'#edd0ff',metro:true})
   ];
   let flightTime=0;
   for(let i=0;i<55;i++) {
@@ -1013,7 +1045,8 @@ async function makeMarket() {
   scene.add(avatar);
   const board=box(avatar,0,.36,0,.73,.17,1.62,'#f16d98');
   box(avatar,0,.45,-.05,.59,.065,1.31,'#ffd090');
-  box(avatar,0,.292,0,.57,.072,1.43,'#abf2df',true);
+  const boardGlow=box(avatar,0,.292,0,.57,.072,1.43,'#abf2df',true);
+  boardGlow.material=boardGlow.material.clone();
   box(avatar,0,.52,-.59,.58,.12,.20,'#f16d98');
   const rider=new t.Group();
   avatar.add(rider);
@@ -1039,6 +1072,8 @@ async function makeMarket() {
   let speed=0;
   let lift=0;
   let liftSpeed=0;
+  const caughtStars=new Set();
+  let catchFeedback=0;
   let near=null;
   let selectedStall=null;
   let selectedCase=null;
@@ -1053,6 +1088,7 @@ async function makeMarket() {
   const hopButton=select('.bm-hop');
   const worldHelp=select('.bm-world-help');
   const passport=select('.bm-passport');
+  const starsStatus=select('.bm-stars');
   const restart=select('.bm-restart');
   const message=select('.bm-instruction');
   const gentle=(a,b,k,dt) => a+(b-a)*(1-Math.exp(-k*dt));
@@ -1072,8 +1108,16 @@ async function makeMarket() {
     padTimers.clear();
     syncInputs();
   };
+  function closestStar() {
+    return skyStars.find(item=>!caughtStars.has(item)&&Math.hypot(position.x-item.x,position.z-item.z)<1.25);
+  }
+  function updateStarScore() {
+    starsStatus.textContent=caughtStars.size===skyStars.length?
+      '★ All '+skyStars.length+' caught':'★ '+caughtStars.size+' / '+skyStars.length+' stars';
+  }
   function hop() {
-    if(mode==='ride' && lift===0) liftSpeed=reduced.matches?3.3:4.85;
+    if(mode!=='ride'||lift>0||liftSpeed>0) return;
+    liftSpeed=reduced.matches?3.3:4.85;
   }
   hopButton.addEventListener('click',hop);
   function openShop(destination=near, caseId=null, direct=false) {
@@ -1096,6 +1140,7 @@ async function makeMarket() {
     map.hidden=true;
     worldHelp.hidden=false;
     passport.hidden=true;
+    starsStatus.hidden=true;
     shop.style.setProperty('--stall-accent',destination.tone[2]);
     travel={start:performance.now(),from:camera.position.clone(),aim:look.clone()};
   }
@@ -1112,6 +1157,7 @@ async function makeMarket() {
     dock.hidden=false;
     worldHelp.hidden=false;
     passport.hidden=false;
+    starsStatus.hidden=false;
     map.hidden=false;
     renderer.domElement.focus({preventScroll:true});
   }
@@ -1127,6 +1173,12 @@ async function makeMarket() {
     speed=0;
     lift=0;
     liftSpeed=0;
+    caughtStars.clear();
+    catchFeedback=0;
+    skyStars.forEach(item=>{item.marker.visible=true;});
+    boardGlow.scale.set(.57,.072,1.43);
+    boardGlow.material.color.set('#abf2df');
+    updateStarScore();
     rider.rotation.z=0;
     board.rotation.z=0;
     near=null;
@@ -1246,6 +1298,20 @@ async function makeMarket() {
       lift=Math.max(0,lift+liftSpeed*dt);
       if(lift===0) liftSpeed=0;
     }
+    catchFeedback=Math.max(0,catchFeedback-dt);
+    if(lift>=.24) {
+      const item=closestStar();
+      if(item) {
+        caughtStars.add(item);
+        item.marker.visible=false;
+        catchFeedback=1.65;
+        updateStarScore();
+        if(caughtStars.size===skyStars.length) {
+          boardGlow.scale.set(.75,.16,1.55);
+          boardGlow.material.color.set('#ffe380');
+        }
+      }
+    }
     rider.rotation.z=gentle(rider.rotation.z,-steer*.24*Math.min(1,Math.abs(speed)/3),9,dt);
     board.rotation.z=rider.rotation.z*.43;
     updateNearbyStall();
@@ -1256,7 +1322,11 @@ async function makeMarket() {
     }
     const action=near?'Open '+near.name+' ↗':'Open Work Map ↗';
     if(park.textContent!==action) park.textContent=action;
-    const copy=near?'Click the stall or press E.':'Click a stall or follow the pink path to Engineering.';
+    let copy='Ride under a star. Press Space or tap Hop.';
+    if(caughtStars.size===skyStars.length) copy='All five caught! Your board is glowing gold.';
+    else if(catchFeedback>0) copy='Star caught! Find the others by the stalls.';
+    else if(closestStar()) copy='Hop now! Press Space or tap Hop.';
+    else if(near) copy='Click the stall or press E.';
     if(message.textContent!==copy) message.textContent=copy;
   }
   function follow() {
@@ -1286,6 +1356,15 @@ async function makeMarket() {
       c.fillStyle=visited.has(stall.id)?'#c9ff90':stall.tone[2];
       c.fillRect(px(stall.door.x)-3,pz(stall.door.z)-3,6,6);
     });
+    for(const item of skyStars) {
+      if(caughtStars.has(item)) continue;
+      const x=px(item.x),z=pz(item.z);
+      c.fillStyle=item.color;
+      c.beginPath();
+      c.moveTo(x,z-3.4); c.lineTo(x+3.4,z); c.lineTo(x,z+3.4); c.lineTo(x-3.4,z);
+      c.closePath();
+      c.fill();
+    }
     c.fillStyle='#fff0ff'; c.beginPath(); c.arc(px(position.x),pz(position.z),4.6,0,Math.PI*2); c.fill();
   }
   const ray=new t.Raycaster();
@@ -1323,9 +1402,14 @@ async function makeMarket() {
     const dt=Math.min(.05,Math.max(0,(time-previous)/1000));
     previous=time;
     if(!reduced.matches) flightTime+=dt;
-    for(const {vehicle,y,phase,speed} of skyTraffic) {
-      vehicle.position.x=((phase+50+flightTime*speed)%100+100)%100-50;
-      vehicle.position.y=y+(reduced.matches?0:Math.sin(flightTime*1.6+phase)*.11);
+    for(const {vehicle,y,z,phase,speed,slope} of skyTraffic) {
+      const x=((phase+50+flightTime*speed)%100+100)%100-50;
+      vehicle.position.set(x,y+(reduced.matches?0:Math.sin(flightTime*1.6+phase)*.11),z+x*slope);
+    }
+    for(let i=0;i<skyStars.length;i++) {
+      const {star}=skyStars[i];
+      star.rotation.y=reduced.matches?.34:flightTime*.65+i*.6;
+      star.position.y=2.12+(reduced.matches?0:Math.sin(flightTime*2.1+i)*.10);
     }
     if(mode==='ride') ride(dt);
     avatar.position.copy(position);

@@ -19,6 +19,8 @@ body { margin:0; background:#111029; }
 #block-market .bm-view canvas { display:block; width:100%; height:100%; }
 #block-market .bm-world-help { position:absolute; inset:15px 14px auto; z-index:1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; pointer-events:none; }
 #block-market .bm-chip { display:inline-flex; align-items:center; gap:7px; background:#201533ed; padding:8px 10px; border:1px solid #886ba5; border-radius:5px; font:600 11px/1.4 var(--mono); color:#f7e7ff; }
+#block-market .bm-score { display:flex; gap:6px; }
+#block-market .bm-stars { color:#ffe380; font-variant-numeric:tabular-nums; }
 #block-market .bm-restart { pointer-events:auto; font-size:13px; font-weight:700; }
 #block-market .bm-restart:hover { background:#392653; }
 #block-market .bm-intro { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:start; pointer-events:none; padding:24px clamp(16px,5vw,67px) 53px; background:linear-gradient(90deg,#15102cf6 0%,#14102bdb 24%,#1814315e 51%,transparent 75%); }
